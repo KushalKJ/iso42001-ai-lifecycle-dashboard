@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISO/IEC 42001 AI Lifecycle Dashboard (sample data)</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--fg:#1b2430;--mut:#5d6877;--line:#e1e5ea;--acc:#1f4e9c;--ok:#2e7d4f;--warn:#b7791f;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1a2029;--fg:#e8ecf1;--mut:#9aa6b5;--line:#2a323d;--acc:#6ea0f0;--ok:#5fbf86;--warn:#e0b04f;--bad:#ef7a6c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:1150px;margin:0 auto;padding:20px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}
+.banner{background:var(--card);border:1px solid var(--warn);border-left-width:4px;padding:8px 12px;border-radius:6px;margin:10px 0 16px;color:var(--mut)}
+.sub{color:var(--mut);margin:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile,.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.tile b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.tile span{color:var(--mut);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:150px 1fr 44px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.row .l{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{background:var(--line);height:14px;border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.stages{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.st{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:70px;font-size:11px;color:var(--mut)}
+.st b{display:block;color:var(--fg);font-size:20px}
+.filters{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+button{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:600}
+.pill{padding:2px 8px;border-radius:10px;font-size:11px;border:1px solid currentColor}
+.High,.Major,.Not{color:var(--bad)}.Medium,.In,.Open{color:var(--warn)}.Low,.Complete{color:var(--ok)}
+footer{color:var(--mut);font-size:12px;margin-top:16px}
+@media(max-width:720px){.stages{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:110px 1fr 40px}}
+</style></head><body><main>
+<h1>ISO/IEC 42001 AI Lifecycle Dashboard</h1>
+<p class="sub">AI management system (AIMS) status across the AI system lifecycle. As of <span id="asof"></span>.</p>
+<div class="banner"><b>Sample data.</b> Every system, score and finding here is fictional, for demonstration. Edit <code>data.js</code> to use your own.</div>
+<div class="tiles" id="tiles"></div>
+<div class="card" style="margin-bottom:12px"><h2>AI systems by lifecycle stage</h2><div class="stages" id="stages"></div></div>
+<div class="grid">
+ <div class="card"><h2>Annex A control coverage (%)</h2><div id="annex"></div></div>
+ <div class="card"><h2>Management system clause readiness (%)</h2><div id="clauses"></div></div>
+</div>
+<div class="card" style="margin-bottom:12px"><h2>AI system register</h2>
+ <div class="filters" id="filters" role="group" aria-label="Filter by risk tier"></div>
+ <div class="wrap"><table><thead><tr><th>System</th><th>Owner</th><th>Stage</th><th>Risk tier</th><th>Impact assessment</th><th>Controls</th><th>Open NCs</th><th>Next review</th></tr></thead><tbody id="reg"></tbody></table></div></div>
+<div class="card"><h2>Nonconformities</h2><div class="wrap"><table><thead><tr><th>ID</th><th>System</th><th>Area</th><th>Severity</th><th>Status</th><th>Due</th></tr></thead><tbody id="ncs"></tbody></table></div></div>
+<footer>Clauses 4 to 10 and Annex A areas follow the structure of ISO/IEC 42001:2023. Readiness percentages are illustrative, not an audit result.</footer>
+</main>
+<script src="data.js"></script>
+<script>
+const D=window.AIMS_DATA,$=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+$('asof').textContent=D.asOf;
+const open=D.nonconformities.filter(n=>n.status!=='Closed');
+const avg=D.systems.reduce((a,s)=>a+s.controls,0)/D.systems.length;
+const hi=D.systems.filter(s=>s.risk==='High').length;
+const due=D.systems.filter(s=>(new Date(s.review)-new Date(D.asOf))/864e5<=30&&s.stage!=='Retire').length;
+[[D.systems.length,'AI systems in scope'],[hi,'High-risk systems'],[Math.round(avg)+'%','Avg control coverage'],[open.length,'Open nonconformities'],[due,'Reviews due in 30 days']].forEach(([v,l])=>{const t=el('div','tile');t.append(el('b',0,v),el('span',0,l));$('tiles').append(t)});
+D.stages.forEach(s=>{const n=D.systems.filter(x=>x.stage===s).length;const d=el('div','st');d.append(el('b',0,n),document.createTextNode(s));$('stages').append(d)});
+function bars(id,rows){rows.forEach(r=>{const w=el('div','row');const b=el('div','bar');const i=el('i');i.style.width=r.pct+'%';if(r.pct<60)i.style.background='var(--bad)';else if(r.pct<75)i.style.background='var(--warn)';b.append(i);w.append(el('div','l',r.id+' '+r.name),b,el('div','v',r.pct+'%'));w.title=r.id+' '+r.name+': '+r.pct+'%';$(id).append(w)})}
+bars('annex',D.annexA);bars('clauses',D.clauses);
+let tier='All';
+function pill(t){const s=el('span','pill '+t.split(' ')[0],t);return s}
+function reg(){const tb=$('reg');tb.replaceChildren();D.systems.filter(s=>tier==='All'||s.risk===tier).forEach(s=>{const tr=el('tr');[s.name,s.owner,s.stage].forEach(x=>tr.append(el('td',0,x)));[s.risk,s.impact].forEach(x=>{const td=el('td');td.append(pill(x));tr.append(td)});tr.append(el('td',0,s.controls+'%'),el('td',0,s.ncs),el('td',0,s.review));tb.append(tr)})}
+['All','High','Medium','Low'].forEach(t=>{const b=el('button',0,t);b.setAttribute('aria-pressed',t==='All');b.onclick=()=>{tier=t;[...$('filters').children].forEach(c=>c.setAttribute('aria-pressed',c===b));reg()};$('filters').append(b)});
+reg();
+D.nonconformities.forEach(n=>{const tr=el('tr');[n.id,n.system,n.clause].forEach(x=>tr.append(el('td',0,x)));[n.severity,n.status].forEach(x=>{const td=el('td');td.append(pill(x));tr.append(td)});tr.append(el('td',0,n.due));$('ncs').append(tr)});
+</script></body></html>
