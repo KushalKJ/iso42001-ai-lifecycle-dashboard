@@ -1,67 +1,539 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ISO/IEC 42001 AI Lifecycle Dashboard (sample data)</title>
+<title>AI Compliance Dashboard: ISO 42001, EU AI Act, NIST AI RMF</title>
+<meta name="claude:search" content="Interactive ISO/IEC 42001 AI management system dashboard covering ISO/IEC 42001, the EU AI Act and the NIST AI RMF, with completion percentages per framework and per AI system, an AI system register, risk register, nonconformities, and a compliance training tracker. Add, edit, import and export your own data in the browser.">
 <style>
 :root{--bg:#f7f8fa;--card:#fff;--fg:#1b2430;--mut:#5d6877;--line:#e1e5ea;--acc:#1f4e9c;--ok:#2e7d4f;--warn:#b7791f;--bad:#c0392b}
 @media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1a2029;--fg:#e8ecf1;--mut:#9aa6b5;--line:#2a323d;--acc:#6ea0f0;--ok:#5fbf86;--warn:#e0b04f;--bad:#ef7a6c}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
 main{max-width:1150px;margin:0 auto;padding:20px}
 h1{font-size:24px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}
-.banner{background:var(--card);border:1px solid var(--warn);border-left-width:4px;padding:8px 12px;border-radius:6px;margin:10px 0 16px;color:var(--mut)}
-.sub{color:var(--mut);margin:0}
+.banner{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);padding:8px 12px;border-radius:6px;margin:10px 0 12px;color:var(--mut)}
+.sub{color:var(--mut);margin:0}.mut{color:var(--mut)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+#msg{color:var(--ok);font-size:13px;min-height:1em}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .tile,.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
 .tile b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.tile span{color:var(--mut);font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px}
+.card{margin-bottom:12px}
 .row{display:grid;grid-template-columns:150px 1fr 44px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
 .row .l{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{background:var(--line);height:14px;border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#fwbars .row,#fwsysbars .row{grid-template-columns:190px 1fr 44px}
 .row .v{text-align:right;font-variant-numeric:tabular-nums}
 .stages{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
 .st{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:70px;font-size:11px;color:var(--mut)}
 .st b{display:block;color:var(--fg);font-size:20px}
-.filters{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-button{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit}
-button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sec-head h2{margin:0}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+button,select,input,textarea{font:inherit}
+button{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button[aria-pressed=true],button[aria-selected=true],button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.danger{color:var(--bad)}
+td button,li button{padding:2px 8px;font-size:12px}
+label.btn{display:inline-block;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:600}
 .pill{padding:2px 8px;border-radius:10px;font-size:11px;border:1px solid currentColor}
-.High,.Major,.Not{color:var(--bad)}.Medium,.In,.Open{color:var(--warn)}.Low,.Complete{color:var(--ok)}
+.High,.Major,.Not{color:var(--bad)}.Medium,.In,.Open,.Submitted{color:var(--warn)}.Low,.Complete,.Closed,.Monitoring,.Reviewed{color:var(--ok)}
+.over{color:var(--bad);font-weight:600}
+input[type=number]{width:80px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px}
+.opt-form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.opt-form input,.opt-form select{color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px}
+.opt-list{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.opt-list li{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:3px 6px 3px 10px;display:flex;gap:6px;align-items:center}
+dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;width:min(580px,92vw);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.fld:has(textarea){grid-column:1/-1}
+.fld input,.fld select,.fld textarea{color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px}
+.acts{display:flex;gap:8px;margin-top:14px;align-items:center}.grow{flex:1}
+.welcome{border-left:4px solid var(--acc)}
+td input[type=text]{color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px}
+td a{font-size:12px}
+.heat{display:grid;grid-template-columns:24px repeat(5,1fr);gap:3px;max-width:560px}
+.ha{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px}
+.hc{min-height:46px;border-radius:4px;padding:3px;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
+.hc.High{background:color-mix(in srgb,var(--bad) 30%,var(--card))}
+.hc.Medium{background:color-mix(in srgb,var(--warn) 30%,var(--card))}
+.hc.Low{background:color-mix(in srgb,var(--ok) 30%,var(--card))}
+.hr{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:0 5px;font-size:11px}
+.chip{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:1px 7px;font-size:11px;margin-right:4px}
+.fwpick{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+.fwrow{display:grid;grid-template-columns:22px 1fr 110px;gap:8px;align-items:center;color:var(--fg);font-size:13px}
+.fwrow input[type=number]{width:100%}
+details.card summary{cursor:pointer;font-weight:600;font-size:15px}
+details.card summary span{color:var(--mut);font-weight:400;font-size:13px}
+.grp{margin-top:12px}.grp h3{font-size:13px;color:var(--mut);margin:0 0 6px}
+select.inline{color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px}
 footer{color:var(--mut);font-size:12px;margin-top:16px}
-@media(max-width:720px){.stages{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:110px 1fr 40px}}
+@media(max-width:720px){.stages{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:110px 1fr 40px}.fields{grid-template-columns:1fr}}
 </style></head><body><main>
-<h1>ISO/IEC 42001 AI Lifecycle Dashboard</h1>
-<p class="sub">AI management system (AIMS) status across the AI system lifecycle. As of <span id="asof"></span>.</p>
-<div class="banner"><b>Sample data.</b> Every system, score and finding here is fictional, for demonstration. Edit <code>data.js</code> to use your own.</div>
-<div class="tiles" id="tiles"></div>
-<div class="card" style="margin-bottom:12px"><h2>AI systems by lifecycle stage</h2><div class="stages" id="stages"></div></div>
-<div class="grid">
- <div class="card"><h2>Annex A control coverage (%)</h2><div id="annex"></div></div>
- <div class="card"><h2>Management system clause readiness (%)</h2><div id="clauses"></div></div>
+<h1>AI Compliance Dashboard</h1>
+<p class="sub">Track your AI systems against ISO/IEC 42001, the EU AI Act and the NIST AI RMF. As of <span id="today"></span>.</p>
+<div class="banner">Your records are saved in this browser only. Nothing is uploaded. Use <b>Export data.js</b> to keep a backup, and keep that file out of public repos if it contains real information.</div>
+<div class="toolbar">
+ <button id="exp">Export data.js</button>
+ <label class="btn">Import<input type="file" id="imp" accept=".js,.json" hidden></label>
+ <button id="rst">Clear all data</button>
+ <span id="msg" role="status"></span>
 </div>
-<div class="card" style="margin-bottom:12px"><h2>AI system register</h2>
- <div class="filters" id="filters" role="group" aria-label="Filter by risk tier"></div>
- <div class="wrap"><table><thead><tr><th>System</th><th>Owner</th><th>Stage</th><th>Risk tier</th><th>Impact assessment</th><th>Controls</th><th>Open NCs</th><th>Next review</th></tr></thead><tbody id="reg"></tbody></table></div></div>
-<div class="card"><h2>Nonconformities</h2><div class="wrap"><table><thead><tr><th>ID</th><th>System</th><th>Area</th><th>Severity</th><th>Status</th><th>Due</th></tr></thead><tbody id="ncs"></tbody></table></div></div>
-<footer>Clauses 4 to 10 and Annex A areas follow the structure of ISO/IEC 42001:2023. Readiness percentages are illustrative, not an audit result.</footer>
+<nav>
+ <button data-tab="overview" aria-selected="true">Home</button>
+ <button data-tab="systems" aria-selected="false">AI systems</button>
+ <button data-tab="risks" aria-selected="false">Risks</button>
+ <button data-tab="ncs" aria-selected="false">Nonconformities</button>
+ <button data-tab="controls" aria-selected="false">Frameworks</button>
+ <button data-tab="training" aria-selected="false">Training projects</button>
+</nav>
+
+<section data-tab="overview">
+ <div class="card welcome" id="welcome" hidden>
+  <h2>Getting started</h2>
+  <p class="sub" style="margin:0">1. Add your AI systems in the <b>AI systems</b> tab and choose which frameworks each one is managed under: ISO/IEC 42001, the EU AI Act, the NIST AI RMF, or any mix. 2. Set each system's completion % per framework. 3. Score each framework's requirements in the <b>Frameworks</b> tab. 4. Log risks, nonconformities and training projects. Use the options below to change the dropdown lists to suit your organisation.</p>
+ </div>
+ <div class="tiles" id="tiles"></div>
+ <div class="card"><h2>AI systems by lifecycle stage</h2><div class="stages" id="stages"></div></div>
+ <div class="card"><h2>Risk heat map</h2><p class="sub" style="margin-bottom:8px">Open and monitored risks by likelihood and impact. Closed risks are hidden.</p><div id="heat"></div></div>
+ <div class="grid">
+  <div class="card"><h2>Framework completion (%)</h2><p class="sub" style="margin-bottom:8px">Average of each framework's requirement scores.</p><div id="fwbars"></div></div>
+  <div class="card"><h2>Average AI system completion by framework (%)</h2><p class="sub" style="margin-bottom:8px">Average of the completion % set on the systems using that framework.</p><div id="fwsysbars"></div></div>
+ </div>
+ <div class="card">
+  <div class="sec-head"><h2>Requirement detail</h2><select class="inline" id="fwDetailSel" aria-label="Framework"></select></div>
+  <div id="fwDetail"></div>
+ </div>
+ <div class="card">
+  <h2>Dropdown options</h2>
+  <p class="sub" style="margin-bottom:10px">Add or remove the choices shown in the dropdown menus across the dashboard. Risk tiers (High, Medium, Low) are fixed because the risk scoring depends on them.</p>
+  <form class="opt-form" id="optForm">
+   <select id="optType" aria-label="Option list"></select>
+   <input id="optText" placeholder="New option" required maxlength="80" aria-label="New option">
+   <button class="primary" type="submit">Add option</button>
+  </form>
+  <ul class="opt-list" id="optList"></ul>
+ </div>
+</section>
+
+<section data-tab="systems" hidden>
+ <div class="card">
+  <div class="sec-head"><h2>AI system register</h2>
+   <div class="filters" id="sysfilt" role="group" aria-label="Filter by risk tier"></div>
+   <select class="inline" id="fwfilt" aria-label="Filter by framework"></select>
+   <button class="primary" id="addSys">Add AI system</button></div>
+  <div class="wrap"><table><thead><tr><th>System</th><th>Owner</th><th>Stage</th><th>Risk tier</th><th>Impact assessment</th><th>Frameworks</th><th>Completion</th><th>Open NCs</th><th>Next review</th><th></th></tr></thead><tbody id="sysrows"></tbody></table></div>
+ </div>
+</section>
+
+<section data-tab="risks" hidden>
+ <div class="card">
+  <div class="sec-head"><h2>Risk register</h2><button class="primary" id="addRisk">Add risk</button></div>
+  <p class="sub" style="margin-bottom:8px">Score = likelihood x impact. High at 15 or more, Medium at 8 to 14, Low below 8.</p>
+  <div class="wrap"><table><thead><tr><th>ID</th><th>Risk</th><th>System</th><th>L</th><th>I</th><th>Score</th><th>Treatment</th><th>Owner</th><th>Status</th><th>Next review</th><th></th></tr></thead><tbody id="riskrows"></tbody></table></div>
+ </div>
+</section>
+
+<section data-tab="ncs" hidden>
+ <div class="card">
+  <div class="sec-head"><h2>Nonconformities</h2>
+   <label class="sub"><input type="checkbox" id="showclosed"> Show closed</label>
+   <button class="primary" id="addNC">Log nonconformity</button></div>
+  <div class="wrap"><table><thead><tr><th>ID</th><th>System</th><th>Framework</th><th>Requirement</th><th>Severity</th><th>Status</th><th>Due</th><th>Corrective action</th><th></th></tr></thead><tbody id="ncrows"></tbody></table></div>
+ </div>
+</section>
+
+<section data-tab="controls" hidden>
+ <p class="sub" style="margin-bottom:10px">Score how complete each requirement is, from 0 to 100%. Untick <b>Applies</b> to exclude a requirement (a Statement of Applicability) and say why; excluded items drop out of the completion %. Add a link or reference as evidence. A framework's completion is the average of the requirements that apply. Names are short paraphrases; check the official texts for exact wording.</p>
+ <div id="fwEdit"></div>
+</section>
+
+<section data-tab="training" hidden>
+ <div class="tiles" id="trainTiles"></div>
+ <div class="card">
+  <div class="sec-head"><h2>Training projects</h2><button class="primary" id="addTrain">Add project</button></div>
+  <p class="sub" style="margin-bottom:8px">Grade each deliverable 1 to 5 on accuracy, evidence quality, completeness and clarity. The average is calculated.</p>
+  <div class="wrap"><table><thead><tr><th>Week</th><th>Code</th><th>Project</th><th>Area</th><th>Status</th><th>Due</th><th>Avg grade</th><th></th></tr></thead><tbody id="trainrows"></tbody></table></div>
+ </div>
+</section>
+
+<footer>Requirement lists follow the structure of ISO/IEC 42001:2023, the EU AI Act (Regulation (EU) 2024/1689) and the NIST AI RMF 1.0. Which EU AI Act articles apply depends on your role and the system's risk class. Percentages are your own assessment, not an audit result, certification or legal advice.</footer>
 </main>
+
+<dialog id="dlg"><form id="f">
+ <h2 id="dlgT"></h2>
+ <div class="fields" id="fields"></div>
+ <div class="acts">
+  <button type="button" class="danger" id="del" hidden>Delete</button>
+  <span class="grow"></span>
+  <button type="button" id="cancel">Cancel</button>
+  <button type="submit" class="primary">Save</button>
+ </div>
+</form></dialog>
+
 <script src="data.js"></script>
 <script>
-const D=window.AIMS_DATA,$=id=>document.getElementById(id);
+const SEED=window.AIMS_DATA;
+const KEY='aims-dashboard-v3';
+const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-$('asof').textContent=D.asOf;
-const open=D.nonconformities.filter(n=>n.status!=='Closed');
-const avg=D.systems.reduce((a,s)=>a+s.controls,0)/D.systems.length;
-const hi=D.systems.filter(s=>s.risk==='High').length;
-const due=D.systems.filter(s=>(new Date(s.review)-new Date(D.asOf))/864e5<=30&&s.stage!=='Retire').length;
-[[D.systems.length,'AI systems in scope'],[hi,'High-risk systems'],[Math.round(avg)+'%','Avg control coverage'],[open.length,'Open nonconformities'],[due,'Reviews due in 30 days']].forEach(([v,l])=>{const t=el('div','tile');t.append(el('b',0,v),el('span',0,l));$('tiles').append(t)});
-D.stages.forEach(s=>{const n=D.systems.filter(x=>x.stage===s).length;const d=el('div','st');d.append(el('b',0,n),document.createTextNode(s));$('stages').append(d)});
-function bars(id,rows){rows.forEach(r=>{const w=el('div','row');const b=el('div','bar');const i=el('i');i.style.width=r.pct+'%';if(r.pct<60)i.style.background='var(--bad)';else if(r.pct<75)i.style.background='var(--warn)';b.append(i);w.append(el('div','l',r.id+' '+r.name),b,el('div','v',r.pct+'%'));w.title=r.id+' '+r.name+': '+r.pct+'%';$(id).append(w)})}
-bars('annex',D.annexA);bars('clauses',D.clauses);
-let tier='All';
-function pill(t){const s=el('span','pill '+t.split(' ')[0],t);return s}
-function reg(){const tb=$('reg');tb.replaceChildren();D.systems.filter(s=>tier==='All'||s.risk===tier).forEach(s=>{const tr=el('tr');[s.name,s.owner,s.stage].forEach(x=>tr.append(el('td',0,x)));[s.risk,s.impact].forEach(x=>{const td=el('td');td.append(pill(x));tr.append(td)});tr.append(el('td',0,s.controls+'%'),el('td',0,s.ncs),el('td',0,s.review));tb.append(tr)})}
-['All','High','Medium','Low'].forEach(t=>{const b=el('button',0,t);b.setAttribute('aria-pressed',t==='All');b.onclick=()=>{tier=t;[...$('filters').children].forEach(c=>c.setAttribute('aria-pressed',c===b));reg()};$('filters').append(b)});
-reg();
-D.nonconformities.forEach(n=>{const tr=el('tr');[n.id,n.system,n.clause].forEach(x=>tr.append(el('td',0,x)));[n.severity,n.status].forEach(x=>{const td=el('td');td.append(pill(x));tr.append(td)});tr.append(el('td',0,n.due));$('ncs').append(tr)});
+const clone=o=>JSON.parse(JSON.stringify(o));
+const today=()=>new Date().toLocaleDateString('en-CA');
+const future=n=>new Date(Date.now()+n*864e5).toLocaleDateString('en-CA');
+const days=d=>d?Math.round((new Date(d)-new Date(today()))/864e5):Infinity;
+const pill=t=>el('span','pill '+String(t).split(' ')[0],t);
+const actTd=fn=>{const td=el('td');const b=el('button',0,'Edit');b.onclick=fn;td.append(b);return td};
+const empty=(tb,cols,text)=>{if(!tb.children.length){const tr=el('tr');const td=el('td','mut',text);td.colSpan=cols;tr.append(td);tb.append(tr)}};
+const openNC=s=>s.nonconformities.filter(n=>n.status!=='Closed');
+const ncCount=name=>openNC(S).filter(n=>n.system===name).length;
+const rScore=r=>r.likelihood*r.impactScore;
+const riskLevel=v=>v>=15?'High':v>=8?'Medium':'Low';
+const nextId=(list,p)=>p+String(list.reduce((a,x)=>Math.max(a,+String(x.id||'').replace(/\D/g,'')||0),0)+1).padStart(3,'0');
+const listOf=k=>k==='system'?S.systems:k==='risk'?S.risks:k==='training'?S.training:S.nonconformities;
+const trainAvg=p=>{const v=[p.acc,p.evi,p.comp,p.clar].filter(x=>x!=null&&x!=='');return v.length?(v.reduce((a,b)=>a+ +b,0)/v.length).toFixed(1):'—'};
+
+const BLANK_OPTIONS=clone(SEED.options||{});
+const avgOf=a=>a.length?Math.round(a.reduce((x,y)=>x+ +y,0)/a.length):null;
+const fwItems=fw=>fw.groups.flatMap(g=>g.items);
+const active=a=>a.filter(i=>i.applies!==false);
+const fwPct=fw=>avgOf(active(fwItems(fw)).map(i=>i.pct))??0;
+const grpPct=g=>avgOf(active(g.items).map(i=>i.pct))??0;
+const isUrl=u=>/^https?:\/\//i.test(u||'');
+const fwById=id=>S.frameworks.find(f=>f.id===id);
+const fwShort=id=>(fwById(id)||{short:id}).short;
+const sysPct=s=>avgOf((s.frameworks||[]).map(id=>(s.completion||{})[id]??0));
+const fmtPct=v=>v==null?'—':v+'%';
+function normalise(s){
+ s=s||{};
+ s.options=Object.assign(clone(BLANK_OPTIONS),s.options||{});
+ ['systems','risks','nonconformities','training'].forEach(k=>s[k]=Array.isArray(s[k])?s[k]:[]);
+ if(!Array.isArray(s.frameworks))s.frameworks=[];
+ (SEED.frameworks||[]).forEach(f=>{if(!s.frameworks.some(x=>x.id===f.id))s.frameworks.push(clone(f))});
+ // older versions stored ISO 42001 scores in annexA / clauses
+ const iso=s.frameworks.find(f=>f.id==='iso42001');
+ [...(s.annexA||[]),...(s.clauses||[])].forEach(o=>{const it=iso&&fwItems(iso).find(i=>i.id===o.id);if(it)it.pct=+o.pct||0});
+ delete s.annexA;delete s.clauses;
+ s.systems.forEach(x=>{
+  if(!Array.isArray(x.frameworks)){x.frameworks=['iso42001'];x.completion={iso42001:+x.controls||0}}
+  x.completion=x.completion||{};delete x.controls;
+ });
+ return s;
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return normalise(JSON.parse(r))}catch(e){}return normalise(clone(SEED))}
+let S=load();
+function saveOnly(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function persist(){saveOnly();render()}
+function flash(t){const m=$('msg');m.textContent=t;clearTimeout(flash._t);flash._t=setTimeout(()=>m.textContent='',5000)}
+/* Two-step confirm (works where confirm() is blocked) */
+function sure(btn,fn){
+ if(btn._armed){clearTimeout(btn._t);btn._armed=false;btn.textContent=btn._label;fn();return}
+ btn._label=btn.textContent;btn._armed=true;btn.textContent='Click again to confirm';
+ btn._t=setTimeout(()=>{btn._armed=false;btn.textContent=btn._label},4000);
+}
+
+/* ---------- rendering ---------- */
+function render(){renderOverview();renderSystems();renderRisks();renderNCs();renderControls();renderTraining();renderOptions();renderHeat()}
+
+function renderOverview(){
+ const none=!S.systems.length&&!S.risks.length&&!S.nonconformities.length&&!S.training.length;
+ $('welcome').hidden=!none;
+ const t=$('tiles');t.replaceChildren();
+ const overdue=openNC(S).filter(n=>days(n.due)<0).length;
+ const hi=S.systems.filter(s=>s.risk==='High').length;
+ const avg=avgOf(S.systems.map(sysPct).filter(v=>v!=null));
+ const due=S.systems.filter(s=>s.stage!=='Retire'&&days(s.review)<=30).length;
+ const hiRisks=S.risks.filter(r=>r.status!=='Closed'&&riskLevel(rScore(r))==='High').length;
+ [[S.systems.length,'AI systems'],[hi,'High-risk systems'],[fmtPct(avg),'Avg AI system completion'],[openNC(S).length,'Open nonconformities'],[overdue,'Overdue nonconformities'],[hiRisks,'Open high risks'],[due,'Reviews due in 30 days']]
+  .forEach(([v,l])=>{const x=el('div','tile');x.append(el('b',0,v),el('span',0,l));t.append(x)});
+ const st=$('stages');st.replaceChildren();
+ S.options.stages.forEach(s=>{const n=S.systems.filter(x=>x.stage===s).length;const d=el('div','st');d.append(el('b',0,n),document.createTextNode(s));st.append(d)});
+ bars('fwbars',S.frameworks.map(f=>({id:'',name:(n=>f.short+' · '+n+(n===1?' system':' systems'))(S.systems.filter(s=>(s.frameworks||[]).includes(f.id)).length),pct:fwPct(f)})));
+ bars('fwsysbars',S.frameworks.map(f=>{const v=avgOf(S.systems.filter(s=>(s.frameworks||[]).includes(f.id)).map(s=>s.completion[f.id]??0));return{id:'',name:f.short,pct:v??0,none:v==null}}));
+ const sel=$('fwDetailSel');
+ if(sel.options.length!==S.frameworks.length){const keep=sel.value;sel.replaceChildren();S.frameworks.forEach(f=>{const o=el('option',0,f.name);o.value=f.id;sel.append(o)});if(keep)sel.value=keep}
+ const fw=fwById(sel.value)||S.frameworks[0];const box=$('fwDetail');box.replaceChildren();
+ if(fw)fw.groups.forEach(g=>{const d=el('div','grp');d.append(el('h3',0,g.name+' · '+grpPct(g)+'%'));const b=el('div');b.id='g_'+Math.random().toString(36).slice(2);d.append(b);box.append(d);bars(b,g.items.map(i=>i.applies===false?{id:i.id,name:i.name+' (not applicable)',pct:0,none:true}:i))});
+}
+function bars(id,rows){const c=typeof id==='string'?$(id):id;c.replaceChildren();
+ if(!rows.length){c.append(el('p','mut','No areas defined.'));return}
+ rows.forEach(r=>{const w=el('div','row');const b=el('div','bar');const i=el('i');i.style.width=Math.min(100,Math.max(0,r.pct))+'%';if(r.pct<60)i.style.background='var(--bad)';else if(r.pct<75)i.style.background='var(--warn)';b.append(i);const lab=(r.id?r.id+' ':'')+r.name;const l=el('div','l',lab);l.title=lab;w.append(l,b,el('div','v',r.none?'—':r.pct+'%'));c.append(w)})}
+
+function renderHeat(){
+ const c=$('heat');c.replaceChildren();
+ const g=el('div','heat');
+ for(let i=5;i>=1;i--){
+  g.append(el('div','ha',String(i)));
+  for(let l=1;l<=5;l++){
+   const cell=el('div','hc '+riskLevel(l*i));
+   S.risks.filter(r=>r.status!=='Closed'&&+r.likelihood===l&&+r.impactScore===i).forEach(r=>{const b=el('span','hr',r.id);b.title=r.title;cell.append(b)});
+   g.append(cell)}}
+ g.append(el('div'));for(let l=1;l<=5;l++)g.append(el('div','ha',String(l)));
+ c.append(g,el('p','sub','Rows: impact (5 is highest). Columns: likelihood (5 is highest).'));
+}
+let tier='All',fwF='All';
+function renderSystems(){
+ const f=$('sysfilt');
+ if(!f.children.length)['All','High','Medium','Low'].forEach(t=>{const b=el('button',0,t);b.dataset.t=t;b.onclick=()=>{tier=t;renderSystems()};f.append(b)});
+ [...f.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===tier)));
+ const ff=$('fwfilt');
+ if(ff.options.length!==S.frameworks.length+1){ff.replaceChildren();const a=el('option',0,'All frameworks');a.value='All';ff.append(a);S.frameworks.forEach(x=>{const o=el('option',0,x.short);o.value=x.id;ff.append(o)});ff.value=fwF;ff.onchange=()=>{fwF=ff.value;renderSystems()}}
+ const tb=$('sysrows');tb.replaceChildren();
+ S.systems.filter(s=>(tier==='All'||s.risk===tier)&&(fwF==='All'||(s.frameworks||[]).includes(fwF))).forEach(s=>{
+  const tr=el('tr');
+  tr.append(el('td',0,s.name),el('td',0,s.owner),el('td',0,s.stage));
+  [s.risk,s.impact].forEach(x=>{const td=el('td');td.append(pill(x));tr.append(td)});
+  const fwtd=el('td');(s.frameworks||[]).forEach(id=>fwtd.append(el('span','chip',fwShort(id)+' '+(s.completion[id]??0)+'%')));if(!(s.frameworks||[]).length)fwtd.append(el('span','mut','None'));
+  tr.append(fwtd,el('td',0,fmtPct(sysPct(s))),el('td',0,ncCount(s.name)),el('td',days(s.review)<0?'over':'',s.review||'—'));
+  tr.append(actTd(()=>openEditor('system',S.systems.indexOf(s))));
+  tb.append(tr)});
+ empty(tb,10,S.systems.length?'No systems match this filter.':'No AI systems yet. Click "Add AI system" to start.');
+}
+function renderRisks(){
+ const tb=$('riskrows');tb.replaceChildren();
+ [...S.risks].sort((a,b)=>rScore(b)-rScore(a)).forEach(r=>{
+  const tr=el('tr');const v=rScore(r);
+  tr.append(el('td',0,r.id),el('td',0,r.title),el('td',0,r.system),el('td',0,r.likelihood),el('td',0,r.impactScore));
+  const sc=el('td');sc.append(pill(riskLevel(v)),document.createTextNode(' '+v));tr.append(sc);
+  const st=el('td');st.append(pill(r.status));
+  tr.append(el('td',0,r.treatment),el('td',0,r.owner),st,el('td',r.status!=='Closed'&&days(r.review)<0?'over':'',r.review||'—'));
+  tr.append(actTd(()=>openEditor('risk',S.risks.indexOf(r))));
+  tb.append(tr)});
+ empty(tb,11,'No risks yet. Click "Add risk" to start.');
+}
+function renderNCs(){
+ const tb=$('ncrows');tb.replaceChildren();
+ const showClosed=$('showclosed').checked;
+ S.nonconformities.filter(n=>showClosed||n.status!=='Closed').sort((a,b)=>days(a.due)-days(b.due)).forEach(n=>{
+  const tr=el('tr');
+  tr.append(el('td',0,n.id),el('td',0,n.system),el('td',0,n.framework?fwShort(n.framework):'—'),el('td',0,n.clause));
+  [n.severity,n.status].forEach(x=>{const td=el('td');td.append(pill(x));tr.append(td)});
+  tr.append(el('td',n.status!=='Closed'&&days(n.due)<0?'over':'',n.due));
+  const ac=el('td',0,n.actionOwner||'—');
+  if(n.verified)ac.append(document.createTextNode(' '),el('span','pill Complete','Verified '+n.verified));
+  else if(n.status==='Closed')ac.append(document.createTextNode(' '),el('span','pill Not','Not verified'));
+  tr.append(ac);
+  tr.append(actTd(()=>openEditor('nc',S.nonconformities.indexOf(n))));
+  tb.append(tr)});
+ empty(tb,9,'No nonconformities logged. Click "Log nonconformity" to start.');
+}
+const fwOpen={};
+function renderControls(){
+ const box=$('fwEdit');box.replaceChildren();
+ S.frameworks.forEach(fw=>{
+  const d=el('details','card');d.open=fwOpen[fw.id]!==false;d.ontoggle=()=>fwOpen[fw.id]=d.open;
+  const sm=el('summary',0,fw.name+' ');sm.append(el('span',0,fwPct(fw)+'% complete · used by '+(n=>n+(n===1?' system':' systems'))(S.systems.filter(s=>(s.frameworks||[]).includes(fw.id)).length)));d.append(sm);
+  fw.groups.forEach(g=>{
+   const gd=el('div','grp');gd.append(el('h3',0,g.name+' · '+grpPct(g)+'%'));
+   const tw=el('div','wrap');const t=el('table');const th=el('thead');const hr=el('tr');['Ref','Requirement','Applies','Completion %','Evidence','Justification / notes'].forEach(x=>hr.append(el('th',0,x)));th.append(hr);const tb=el('tbody');t.append(th,tb);tw.append(t);gd.append(tw);
+   g.items.forEach(r=>{
+    const na=r.applies===false;
+    const tr=el('tr');if(na)tr.style.opacity='.7';
+    tr.append(el('td',0,r.id),el('td',0,r.name));
+    const ta=el('td');const cb=el('input');cb.type='checkbox';cb.checked=!na;cb.setAttribute('aria-label',r.id+' applies');
+    cb.onchange=()=>{r.applies=cb.checked;persist()};ta.append(cb);
+    const td=el('td');const n=el('input');n.type='number';n.min=0;n.max=100;n.value=r.pct;n.disabled=na;n.setAttribute('aria-label',r.id+' completion');
+    n.onchange=()=>{r.pct=Math.min(100,Math.max(0,+n.value||0));persist()};td.append(n);
+    const te=el('td');const ev=el('input');ev.type='text';ev.value=r.evidence||'';ev.placeholder='Link or reference';ev.maxLength=300;ev.style.width='200px';ev.setAttribute('aria-label',r.id+' evidence');
+    const link=el('a',0,' Open');link.target='_blank';link.rel='noopener noreferrer';link.hidden=!isUrl(r.evidence);if(isUrl(r.evidence))link.href=r.evidence;
+    ev.onchange=()=>{r.evidence=ev.value.trim();saveOnly();link.hidden=!isUrl(r.evidence);if(isUrl(r.evidence))link.href=r.evidence};
+    te.append(ev,link);
+    const tj=el('td');const ju=el('input');ju.type='text';ju.value=r.justification||'';ju.placeholder=na?'Why is this excluded?':'Notes';ju.maxLength=300;ju.style.width='220px';ju.setAttribute('aria-label',r.id+' justification');
+    ju.onchange=()=>{r.justification=ju.value.trim();saveOnly()};tj.append(ju);
+    tr.append(ta,td,te,tj);tb.append(tr)});
+   d.append(gd)});
+  box.append(d)});
+}
+function renderTraining(){
+ const T=S.training;
+ const done=T.filter(p=>p.status==='Reviewed').length;
+ const active=T.filter(p=>p.status==='In progress'||p.status==='Submitted').length;
+ const graded=T.map(trainAvg).filter(v=>v!=='—').map(Number);
+ const mean=graded.length?(graded.reduce((a,b)=>a+b,0)/graded.length).toFixed(1):'—';
+ const overdue=T.filter(p=>p.status!=='Reviewed'&&days(p.due)<0).length;
+ const tt=$('trainTiles');tt.replaceChildren();
+ [[done+' / '+T.length,'Projects reviewed'],[active,'In progress or submitted'],[mean,'Average grade (1 to 5)'],[overdue,'Overdue projects']]
+  .forEach(([v,l])=>{const x=el('div','tile');x.append(el('b',0,v),el('span',0,l));tt.append(x)});
+ const tb=$('trainrows');tb.replaceChildren();
+ T.map((p,i)=>[p,i]).sort((a,b)=>(a[0].week||0)-(b[0].week||0)).forEach(([p,i])=>{
+  const tr=el('tr');
+  tr.append(el('td',0,'Wk '+(p.week??'—')),el('td',0,p.code||'—'),el('td',0,p.title),el('td',0,p.area||'—'));
+  const st=el('td');st.append(pill(p.status||'—'));tr.append(st);
+  tr.append(el('td',p.status!=='Reviewed'&&days(p.due)<0?'over':'',p.due||'—'),el('td',0,trainAvg(p)));
+  tr.append(actTd(()=>openEditor('training',i)));
+  tb.append(tr)});
+ empty(tb,8,'No projects yet. Click "Add project" to start.');
+}
+function renderOptions(){
+ const sel=$('optType');
+ if(!sel.children.length)Object.entries(OPT_LABELS).forEach(([k,l])=>{const o=el('option',0,l);o.value=k;sel.append(o)});
+ const k=sel.value||Object.keys(OPT_LABELS)[0];
+ const list=$('optList');list.replaceChildren();
+ S.options[k].forEach((v,i)=>{
+  const li=el('li');li.append(el('span',0,v));
+  const b=el('button',0,'Remove');b.onclick=()=>sure(b,()=>{S.options[k].splice(i,1);persist()});
+  li.append(b);list.append(li)});
+ if(!S.options[k].length)list.append(el('li','mut','No options yet. Add one above.'));
+}
+const OPT_LABELS={stages:'Lifecycle stages',impact:'Impact assessment statuses',treatment:'Risk treatments',riskStatus:'Risk statuses',severity:'Nonconformity severities',ncStatus:'Nonconformity statuses',trainStatus:'Training statuses',trainArea:'Training areas'};
+$('optType').onchange=renderOptions;
+$('fwDetailSel').onchange=renderOverview;
+$('optForm').onsubmit=e=>{
+ e.preventDefault();
+ const k=$('optType').value;const v=$('optText').value.trim();
+ if(!v)return;
+ if(S.options[k].some(x=>x.toLowerCase()===v.toLowerCase())){flash('That option already exists.');return}
+ S.options[k].push(v);$('optText').value='';flash('Option added.');persist();
+};
+
+/* ---------- editor ---------- */
+const SPEC={
+ system:{t:'AI system',f:[
+  {k:'name',l:'Name',t:'text',req:1},
+  {k:'owner',l:'Owner',t:'text'},
+  {k:'stage',l:'Lifecycle stage',t:'select',o:()=>S.options.stages},
+  {k:'risk',l:'Risk tier',t:'select',o:()=>['High','Medium','Low']},
+  {k:'impact',l:'Impact assessment',t:'select',o:()=>S.options.impact},
+  {k:'review',l:'Next review',t:'date'},
+  {k:'frameworks',l:'Compliance frameworks and completion %',t:'fw'}]},
+ risk:{t:'Risk',f:[
+  {k:'title',l:'Risk',t:'text',req:1},
+  {k:'system',l:'Linked system',t:'select',o:()=>['Organisation-wide',...S.systems.map(s=>s.name)]},
+  {k:'likelihood',l:'Likelihood (1 to 5)',t:'select',o:()=>['1','2','3','4','5'],num:1},
+  {k:'impactScore',l:'Impact (1 to 5)',t:'select',o:()=>['1','2','3','4','5'],num:1},
+  {k:'treatment',l:'Treatment',t:'select',o:()=>S.options.treatment},
+  {k:'owner',l:'Owner',t:'text'},
+  {k:'status',l:'Status',t:'select',o:()=>S.options.riskStatus},
+  {k:'review',l:'Next review',t:'date'},
+  {k:'notes',l:'Notes',t:'textarea'}]},
+ nc:{t:'Nonconformity',f:[
+  {k:'system',l:'System',t:'select',o:()=>S.systems.map(s=>s.name),req:1},
+  {k:'framework',l:'Framework',t:'select',o:()=>S.frameworks.map(f=>f.id),lab:id=>fwShort(id)},
+  {k:'clause',l:'Requirement (clause, article or category)',t:'text',req:1},
+  {k:'severity',l:'Severity',t:'select',o:()=>S.options.severity},
+  {k:'status',l:'Status',t:'select',o:()=>S.options.ncStatus},
+  {k:'due',l:'Due',t:'date',req:1},
+  {k:'rootCause',l:'Root cause',t:'textarea'},
+  {k:'action',l:'Corrective action',t:'textarea'},
+  {k:'actionOwner',l:'Action owner',t:'text'},
+  {k:'verified',l:'Verified closed on',t:'date'}]},
+ training:{t:'Training project',f:[
+  {k:'week',l:'Week',t:'number',min:1,max:52},
+  {k:'code',l:'Code (optional)',t:'text'},
+  {k:'title',l:'Project',t:'text',req:1},
+  {k:'area',l:'Area',t:'select',o:()=>S.options.trainArea},
+  {k:'status',l:'Status',t:'select',o:()=>S.options.trainStatus},
+  {k:'due',l:'Due',t:'date'},
+  {k:'acc',l:'Accuracy (1 to 5)',t:'number',min:1,max:5},
+  {k:'evi',l:'Evidence quality (1 to 5)',t:'number',min:1,max:5},
+  {k:'comp',l:'Completeness (1 to 5)',t:'number',min:1,max:5},
+  {k:'clar',l:'Clarity (1 to 5)',t:'number',min:1,max:5},
+  {k:'fixes',l:'Fixes from review',t:'textarea'},
+  {k:'interview',l:'Interview question from review',t:'textarea'}]}
+};
+const DEF={
+ system:()=>({risk:'Medium',impact:S.options.impact[0]||'',stage:S.options.stages[0]||'',review:future(90),frameworks:[],completion:{}}),
+ risk:()=>({system:'Organisation-wide',likelihood:'3',impactScore:'3',treatment:S.options.treatment[0]||'',status:S.options.riskStatus[0]||'',review:future(30)}),
+ nc:()=>({system:S.systems[0]?S.systems[0].name:'',severity:S.options.severity[0]||'',status:S.options.ncStatus[0]||'',due:future(30)}),
+ training:()=>({week:S.training.length+1,area:S.options.trainArea[0]||'',status:S.options.trainStatus[0]||''})
+};
+let cur=null;
+function field(f,val,item){
+ if(f.t==='fw'){
+  const w=el('div','fld fwpick');w.append(el('span',0,f.l));
+  const sel=item.frameworks||[],comp=item.completion||{};
+  S.frameworks.forEach(fw=>{
+   const r=el('label','fwrow');const cb=el('input');cb.type='checkbox';cb.name='fw_'+fw.id;cb.checked=sel.includes(fw.id);
+   const n=el('input');n.type='number';n.min=0;n.max=100;n.name='fwp_'+fw.id;n.value=comp[fw.id]??0;n.disabled=!cb.checked;n.setAttribute('aria-label',fw.short+' completion %');
+   cb.onchange=()=>n.disabled=!cb.checked;
+   r.append(cb,el('span',0,fw.name),n);w.append(r)});
+  w.append(el('span',0,'Tick each framework this system is managed under, then enter how complete it is (0 to 100%).'));
+  return w;
+ }
+ const w=el('label','fld');w.append(el('span',0,f.l));
+ let c;
+ if(f.t==='select'){
+  c=el('select');const list=f.o();
+  if(!list.length){const o=el('option',0,'Add options on the Home tab first');o.value='';c.append(o)}
+  list.forEach(v=>{const o=el('option',0,f.lab?f.lab(v):String(v));o.value=String(v);c.append(o)});
+ }
+ else if(f.t==='textarea'){c=el('textarea');c.rows=3}
+ else{c=el('input');c.type=f.t;if(f.min!=null)c.min=f.min;if(f.max!=null)c.max=f.max;if(f.maxlength)c.maxLength=f.maxlength}
+ c.name=f.k;if(f.req)c.required=true;
+ if(val!=null)c.value=String(val);
+ w.append(c);return w;
+}
+function openEditor(kind,idx){
+ const sp=SPEC[kind];const item=idx>=0?listOf(kind)[idx]:null;
+ cur={kind,idx,item};
+ $('dlgT').textContent=(item?'Edit ':'Add ')+sp.t;
+ const box=$('fields');box.replaceChildren();
+ const d=item||DEF[kind]();
+ sp.f.forEach(f=>box.append(field(f,d[f.k],d)));
+ $('del').hidden=!item;
+ $('del').textContent='Delete';
+ $('dlg').showModal();
+}
+$('cancel').onclick=()=>$('dlg').close();
+$('del').onclick=()=>sure($('del'),()=>{
+ if(!cur||!cur.item)return;
+ listOf(cur.kind).splice(cur.idx,1);
+ $('dlg').close();flash('Deleted.');persist();
+});
+$('f').onsubmit=e=>{
+ e.preventDefault();
+ const f=$('f');if(!f.reportValidity())return;
+ const d={};
+ SPEC[cur.kind].f.forEach(x=>{
+  if(x.t==='fw'){d.frameworks=[];d.completion={};S.frameworks.forEach(fw=>{if(f.elements['fw_'+fw.id].checked){d.frameworks.push(fw.id);d.completion[fw.id]=Math.min(100,Math.max(0,+f.elements['fwp_'+fw.id].value||0))}});return}
+  let v=f.elements[x.k].value;if(x.t==='number'||x.num)v=v===''?null:Number(v);d[x.k]=v});
+ if(cur.kind==='risk')d.score=rScore(d);
+ if(cur.kind==='risk'&&!cur.item)d.id=nextId(S.risks,'R-');
+ if(cur.kind==='nc'&&!cur.item)d.id=nextId(S.nonconformities,'NC-');
+ if(cur.kind==='training'&&!cur.item)d.id=nextId(S.training,'T-');
+ if(cur.item){
+  if(cur.kind==='system'&&cur.item.name!==d.name){
+   S.nonconformities.forEach(n=>{if(n.system===cur.item.name)n.system=d.name});
+   S.risks.forEach(r=>{if(r.system===cur.item.name)r.system=d.name});
+  }
+  Object.assign(cur.item,d);
+ }else listOf(cur.kind).push(d);
+ $('dlg').close();flash('Saved.');persist();
+};
+$('addSys').onclick=()=>openEditor('system',-1);
+$('addRisk').onclick=()=>openEditor('risk',-1);
+$('addNC').onclick=()=>{if(!S.systems.length){flash('Add an AI system first. A nonconformity is linked to one.');return}openEditor('nc',-1)};
+$('addTrain').onclick=()=>openEditor('training',-1);
+$('showclosed').onchange=renderNCs;
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+ document.querySelectorAll('section[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==b.dataset.tab);
+});
+
+/* ---------- export / import / clear ---------- */
+$('exp').onclick=()=>{
+ S.asOf=today();
+ const txt='// AI compliance dashboard data. Exported from the app.\nwindow.AIMS_DATA = '+JSON.stringify(S,null,2)+';\n';
+ const a=el('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/javascript'}));a.download='data.js';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ flash('Exported data.js.');
+};
+$('imp').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const t=await file.text();
+  const n=normalise(JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)));
+  if(!Array.isArray(n.systems))throw new Error('shape');
+  S=n;flash('Imported.');persist();
+ }catch(x){flash('Could not read that file. Use a data.js or JSON file exported from this dashboard.')}
+ finally{e.target.value=''}
+};
+$('rst').onclick=()=>sure($('rst'),()=>{S=normalise(clone(SEED));flash('All data cleared.');persist()});
+
+$('today').textContent=today();
+render();
 </script></body></html>
